@@ -1,0 +1,15 @@
+{
+  "name": "Path to 20K Manager",
+  "short_name": "P20K",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1a202c",
+  "theme_color": "#1a202c",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/5551/5551322.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

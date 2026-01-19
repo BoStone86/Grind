@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <title>Path to 20K</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="P20K Manager">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/5551/5551322.png">
+    <link rel="manifest" href="manifest.json">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #1a202c; --panel-bg: #2d3748; --header-bg: #4a5568;
+            --text-light: #e2e8f0; --text-muted: #a0aec0;
+            --accent-green: #48bb78; --accent-red: #f56565; --accent-blue: #4299e1;
+            --border-color: #4a5568;
+        }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-main); color: var(--text-light); margin: 0; display: flex; justify-content: center; padding: 10px; -webkit-tap-highlight-color: transparent; }
+        .container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 12px; }
+        
+        .panel { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .panel-header { background: var(--header-bg); padding: 12px 15px; font-size: 0.8rem; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .panel-body { padding: 15px; }
+
+        .top-bar { display: flex; justify-content: space-between; background: var(--panel-bg); padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border-color); font-weight: 700; font-size: 0.85rem; }
+        
+        .data-value { font-size: 2.4rem; font-weight: 700; text-align: center; margin: 8px 0; letter-spacing: 1px; }
+        .time-plus { color: var(--accent-green); }
+        .time-minus { color: var(--accent-red); }
+        
+        .bar-container { height: 14px; background: #1a202c; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color); }
+        .bar-fill { height: 100%; transition: width 0.8s ease-in-out; }
+        .goal-details { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
+
+        .input-group { display: flex; gap: 8px; justify-content: center; }
+        .input-field { display: flex; flex-direction: column; align-items: flex-start; }
+        .input-field label { font-size: 0.65rem; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
+        .input-field input { background: #1a202c; border: 1px solid var(--border-color); color: var(--text-light); padding: 10px; border-radius: 6px; text-align: center; font-size: 1.1rem; width: 60px; outline: none; }
+        
+        .btn-action { background: var(--accent-blue); color: white; border: none; padding: 0 15px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.8rem; height: 42px; align-self: flex-end; }
+        .btn-main { width: 100%; padding: 18px; background: var(--accent-green); color: #fff; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .quest-item { display: flex; justify-content: space-between; align-items: center; background: #1a202c; padding: 12px 15px; border-radius: 6px; border: 1px solid var(--border-color); }
+        .quest-item.done { border-left: 5px solid var(--accent-green); }
+        .quest-check { width: 30px; height: 30px; border: 2px solid var(--border-color); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.2rem; }
+        .quest-check.active { background: var(--accent-green); border-color: var(--accent-green); color: white; }
+
+        .chart-container { height: 160px; background: #1a202c; border-radius: 0 0 8px 8px; padding: 5px; }
+        .backup-bar { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-secondary { flex: 1; background: var(--header-bg); color: var(--text-muted); border: 1px solid var(--border-color); padding: 12px; border-radius: 6px; cursor: pointer; font-size: 0.7rem; font-weight: 700; text-align: center; text-transform: uppercase; }
+
+        #setup-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-main); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="setup-screen" style="display: none;">
+    <h2 style="text-transform: uppercase; letter-spacing: 1px;">Manager Initialization</h2>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;">Enter Starting Bankroll ($)</p>
+    <input type="number" id="setup-money" placeholder="1500.00" step="0.01" style="width: 100%; max-width: 250px; padding: 15px; background: var(--panel-bg); border: 1px solid var(--border-color); color: var(--text-light); text-align: center; border-radius: 8px; font-size: 1.5rem;">
+    <button onclick="startNewGame()" class="btn-main" style="margin-top:25px; max-width: 250px; background: var(--accent-blue);">Create Profile</button>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <div>LVL: <span id="lvl" style="color: var(--accent-blue);">1</span></div>
+        <div>DAY: <span id="total-days">1</span></div>
+        <div>STREAK: <span id="streak">0</span></div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">Finances / Target: $20,000</div>
+        <div class="panel-body">
+            <div class="goal-details">
+                <span>Progress: <b id="goal-pct">0.0%</b></span>
+                <span>Remaining: <b id="goal-remain">$20,000</b></span>
+            </div>
+            <div class="bar-container"><div id="goal-bar" class="bar-fill" style="background: var(--accent-green); width: 0%;"></div></div>
+            <div class="data-value" id="money-display">$0.00</div>
+            <div class="input-group">
+                <div class="input-field"><label>Bankroll Update</label><input type="number" id="sync-money-val" step="0.01" placeholder="0.00" style="width: 120px;"></div>
+                <button class="btn-action" onclick="syncMoney()">Sync</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">Performance Chart</div>
+        <div class="chart-container"><canvas id="brChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header" style="justify-content: center;">Time Reserve Balance</div>
+        <div class="panel-body">
+            <div class="data-value" id="time-bank-display">+00:00:00</div>
+            <div style="text-align: center; font-size: 0.7rem; color: var(--text-muted);">HH : MM : SS</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header"><span>Health Status (HP)</span><span id="hp-txt">100/100</span></div>
+        <div class="panel-body" style="padding-top: 0;">
+            <div class="bar-container" style="margin-top: 15px;"><div id="hp-bar" class="bar-fill" style="background: var(--accent-red); width: 100%;"></div></div>
+        </div>
+        <div class="panel-header" style="background: transparent; color: var(--text-muted); font-size: 0.7rem;">Worked Today</div>
+        <div class="panel-body">
+            <div class="input-group">
+                <div class="input-field"><label>H</label><input type="number" id="work-h" value="8"></div>
+                <div class="input-field"><label>M</label><input type="number" id="work-m" value="0"></div>
+                <div class="input-field"><label>S</label><input type="number" id="work-s" value="0"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel"><div class="panel-body" id="quest-list"></div></div>
+
+    <button onclick="endDay()" class="btn-main">Finish Day</button>
+
+    <div class="backup-bar">
+        <div class="btn-secondary" onclick="exportToFile()">Backup</div>
+        <div class="btn-secondary" onclick="document.getElementById('fileInput').click()">Import</div>
+        <div class="btn-secondary" style="color: var(--accent-red);" onclick="hardReset()">Reset</div>
+        <input type="file" id="fileInput" style="display:none" onchange="importFromFile(this)">
+    </div>
+</div>
+
+<script>
+    const TARGET_SEC = 28800;
+    const GOAL_VAL = 20000;
+    const HP_PENALTY_RATE = 0.05 / 60;
+    let brChart = null;
+    let state = { money: null, xp: 0, lvl: 1, hp: 100, streak: 0, totalDays: 1, completed: [], timeBankSec: 0, history: [] };
+    const QUESTS = [{ id: 'diet', name: '🥩 Carnivore Diet' }];
+
+    function init() {
+        const saved = localStorage.getItem('grind_v13.2');
+        if (saved) state = JSON.parse(saved);
+        if (state.money === null) document.getElementById('setup-screen').style.display = 'flex';
+        initChart(); render();
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('brChart').getContext('2d');
+        brChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: state.history.map(h => 'D'+h.day), datasets: [{ data: state.history.map(h => h.val), borderColor: '#4299e1', borderWidth: 2, pointRadius: 2, tension: 0.2 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#718096', font: { size: 8 } }, grid: { display: false } }, y: { ticks: { color: '#718096', font: { size: 8 } }, grid: { color: '#2d3748' } } } }
+        });
+    }
+
+    function render() {
+        if (state.money === null) return;
+        document.getElementById('money-display').innerText = '$' + state.money.toLocaleString(undefined, {minimumFractionDigits: 2});
+        const pct = Math.min(100, (state.money / GOAL_VAL) * 100).toFixed(2);
+        document.getElementById('goal-pct').innerText = pct + '%';
+        document.getElementById('goal-bar').style.width = pct + '%';
+        document.getElementById('goal-remain').innerText = '$' + Math.max(0, GOAL_VAL - state.money).toLocaleString();
+        document.getElementById('lvl').innerText = state.lvl;
+        document.getElementById('streak').innerText = state.streak;
+        document.getElementById('total-days').innerText = state.totalDays;
+        document.getElementById('hp-txt').innerText = Math.max(0, Math.floor(state.hp)) + '/100';
+        document.getElementById('hp-bar').style.width = Math.max(0, state.hp) + '%';
+        
+        const isPlus = state.timeBankSec >= 0;
+        const sign = isPlus ? '+' : '-';
+        const absSec = Math.abs(state.timeBankSec);
+        const h = Math.floor(absSec / 3600);
+        const m = Math.floor((absSec % 3600) / 60);
+        const s = absSec % 60;
+        const timeDisplay = document.getElementById('time-bank-display');
+        timeDisplay.innerText = `${sign}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        timeDisplay.className = 'data-value ' + (isPlus ? 'time-plus' : 'time-minus');
+
+        const qList = document.getElementById('quest-list'); qList.innerHTML = '';
+        QUESTS.forEach(q => {
+            const done = state.completed.includes(q.id);
+            qList.innerHTML += `<div class="quest-item ${done?'done':''}"><div>${q.name}</div><div class="quest-check ${done?'active':''}" onclick="toggleQuest('${q.id}')">✓</div></div>`;
+        });
+        if(brChart) { brChart.data.labels = state.history.map(h => 'D' + h.day); brChart.data.datasets[0].data = state.history.map(h => h.val); brChart.update(); }
+        localStorage.setItem('grind_v13.2', JSON.stringify(state));
+    }
+
+    function syncMoney() {
+        const val = parseFloat(document.getElementById('sync-money-val').value);
+        if (!isNaN(val)) { state.money = val; state.history.push({day: state.totalDays, val: val}); render(); document.getElementById('sync-money-val').value = ''; }
+    }
+
+    function toggleQuest(id) { if (!state.completed.includes(id)) { state.completed.push(id); render(); } else { state.completed = state.completed.filter(i => i !== id); render(); } }
+
+    function startNewGame() {
+        const val = parseFloat(document.getElementById('setup-money').value);
+        if (isNaN(val)) return;
+        state = { money: val, xp: 0, lvl: 1, hp: 100, streak: 0, totalDays: 1, completed: [], timeBankSec: 0, history: [{day: 1, val: val}] };
+        document.getElementById('setup-screen').style.display = 'none';
+        if(brChart) brChart.destroy(); initChart(); render();
+    }
+
+    function endDay() {
+        const h = parseInt(document.getElementById('work-h').value) || 0;
+        const m = parseInt(document.getElementById('work-m').value) || 0;
+        const s = parseInt(document.getElementById('work-s').value) || 0;
+        const workedSec = h * 3600 + m * 60 + s;
+        state.timeBankSec += (workedSec - TARGET_SEC);
+        state.xp += Math.floor(workedSec / 60); 
+        if (state.xp >= state.lvl * 600) { state.xp = 0; state.lvl++; }
+        if (workedSec >= TARGET_SEC) { state.hp = Math.min(100, state.hp + 10); state.streak++; } else { state.streak = 0; }
+        if (state.timeBankSec < 0) state.hp -= Math.abs(state.timeBankSec) * HP_PENALTY_RATE;
+        if (state.completed.includes('diet')) state.hp = Math.min(100, state.hp + 5); else state.hp -= 20;
+        if (state.hp <= 0) { alert("CRITICAL STATE!"); state.lvl = Math.max(1, state.lvl - 1); state.hp = 50; state.timeBankSec = 0; }
+        state.completed = []; state.totalDays++;
+        document.getElementById('work-h').value = 8; document.getElementById('work-m').value = 0; document.getElementById('work-s').value = 0;
+        render();
+    }
+
+    function hardReset() { if (confirm("Reset all progress?")) { localStorage.removeItem('grind_v13.2'); location.reload(); } }
+
+    function exportToFile() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+        link.download = `manager_grind_${new Date().toISOString().slice(0,10)}.json`; link.click();
+    }
+
+    function importFromFile(input) {
+        const reader = new FileReader();
+        reader.onload = function(e) { try { state = JSON.parse(e.target.result); if(brChart) brChart.destroy(); initChart(); render(); } catch (err) { alert("File Error!"); } };
+        reader.readAsText(input.files[0]);
+    }
+    init();
+</script>
+</body>
+</html>
